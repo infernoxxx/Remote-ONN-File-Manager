@@ -49,6 +49,7 @@ settings (often called "DHCP reservation").
 
 1. Type the address in the "onn address" box with ":5555" on the end.
 2. Press "Browse onn". Accept the prompt that appears on the TV, then press "Refresh".
+3. The app remembers the address once it has connected.
 
 Files go to the Movies folder on the onn itself. To use a USB drive instead, open it in
 "Browse onn" and press "Send to this folder".

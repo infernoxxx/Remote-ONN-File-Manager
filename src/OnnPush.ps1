@@ -89,7 +89,10 @@ function Connect-Device {
     if ($settings.Device -notmatch '^[A-Za-z0-9][A-Za-z0-9.\-]*:\d{1,5}$') { return $false }
     Invoke-Adb ('connect ' + $settings.Device) | Out-Null
     $state = Invoke-Adb ('-s {0} get-state' -f $settings.Device)
-    $state.Code -eq 0 -and $state.Text -eq 'device'
+    $connected = $state.Code -eq 0 -and $state.Text -eq 'device'
+    # Remember an address as soon as it works, even if nothing is sent.
+    if ($connected) { $settings | ConvertTo-Json | Set-Content $settingsFile -Encoding UTF8 }
+    $connected
 }
 
 if (-not (Test-Path -LiteralPath $adb)) {
