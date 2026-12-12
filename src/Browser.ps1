@@ -9,10 +9,10 @@ function Show-Browser {
     $win.Font = $form.Font
     $win.KeyPreview = $true
 
-    $up = New-Control Button 12 11 50 26 'Top,Left' 'Up' $win
-    $usb = New-Control Button 68 11 80 26 'Top,Left' 'Send folder' $win
-    $internal = New-Control Button 154 11 80 26 'Top,Left' 'Internal' $win
-    $pathBox = New-Control TextBox 242 13 380 23 'Top,Left,Right' '' $win
+    $up = New-Control Button 12 11 80 26 'Top,Left' 'Up folder' $win
+    $usb = New-Control Button 98 11 80 26 'Top,Left' 'USB drive' $win
+    $internal = New-Control Button 184 11 80 26 'Top,Left' 'Internal' $win
+    $pathBox = New-Control TextBox 272 13 350 23 'Top,Left,Right' '' $win
     $refresh = New-Control Button 630 11 78 26 'Top,Right' 'Refresh' $win
 
     $view = New-Control ListView 12 46 696 380 'Top,Bottom,Left,Right' '' $win
@@ -47,7 +47,7 @@ function Show-Browser {
         $path = $path.Trim()
         if ($path -ne '/') { $path = $path.TrimEnd('/') }
         $info.Text = 'Loading...'
-        $result = Get-RemoteList $path
+        $result = if ($path -eq '/storage') { Get-TopLevel } else { Get-RemoteList $path }
         if (-not $result.Ok) {
             $info.Text = "Can't open $path. Check the onn is on and the folder exists."
             $pathBox.Text = $state.Path
@@ -62,7 +62,7 @@ function Show-Browser {
             $type = if ($item.IsFolder) { 'Folder' } elseif ($item.IsLink) { 'Link' } else { 'File' }
             [void]$row.SubItems.Add($type)
             [void]$row.SubItems.Add($(if ($item.IsFolder -or $item.IsLink) { '' } else { Format-Size $item.Size }))
-            [void]$row.SubItems.Add($item.Modified.ToString('yyyy-MM-dd HH:mm'))
+            [void]$row.SubItems.Add($(if ($item.Modified) { $item.Modified.ToString('yyyy-MM-dd HH:mm') } else { '' }))
             $row.Tag = $item
             if ($item.IsFolder) { $row.Font = New-Object System.Drawing.Font($view.Font, [System.Drawing.FontStyle]::Bold) }
             [void]$view.Items.Add($row)
@@ -91,7 +91,7 @@ function Show-Browser {
                 if (-not $win.Visible) { return }
                 $n++
                 $info.Text = "Measuring folder $n of $($folders.Count)..."
-                $out = (Invoke-Remote ('du -sk ' + (Quote-Remote $row.Tag.Path) + ' 2>/dev/null') 120).Text
+                $out = (Invoke-Remote ('du -sk ' + (Quote-Remote ($row.Tag.Path + '/')) + ' 2>/dev/null') 120).Text
                 if ($out -match '^(\d+)\s') { $row.SubItems[2].Text = Format-Size ([long]$Matches[1] * 1KB) }
             }
             $info.Text = "Measured $($folders.Count) folder(s)."
@@ -137,9 +137,21 @@ function Show-Browser {
     }
 
     $up.Add_Click({ & $guard {
-        if ($state.Path -match '^(.+)/[^/]+$') { & $load $Matches[1] } else { & $load '/storage' }
+        if ($state.Path -eq '/storage') { return }
+        # Internal storage and drives sit directly under the top level.
+        if ($state.Path -match '^(/sdcard|/storage/emulated/0|/storage/[^/]+)$') { & $load '/storage' }
+        elseif ($state.Path -match '^(.+)/[^/]+$') { & $load $Matches[1] }
+        else { & $load '/storage' }
     } })
-    $usb.Add_Click({ & $guard { & $load $settings.Destination } })
+    $usb.Add_Click({ & $guard {
+        $found = Get-UsbDrives
+        if (-not $found.Ok) { $info.Text = "Can't reach the onn. Check it is on."; return }
+        if (-not $found.Drives.Count) {
+            [void][System.Windows.Forms.MessageBox]::Show($win, "No USB drive found.`n`nConnect a drive to the onn, then try again.", 'USB drive', 'OK', 'Information')
+            return
+        }
+        if ($found.Drives.Count -eq 1) { & $load $found.Drives[0].Path } else { & $load '/storage' }
+    } })
     $internal.Add_Click({ & $guard { & $load '/sdcard' } })
     $refresh.Add_Click({ & $guard { & $load $pathBox.Text } })
     $pathBox.Add_KeyDown({ if ($_.KeyCode -eq 'Return') { $_.SuppressKeyPress = $true; & $guard { & $load $pathBox.Text } } })

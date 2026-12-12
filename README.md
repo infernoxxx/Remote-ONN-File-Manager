@@ -1,4 +1,4 @@
-﻿# Remote ONN File Manager
+# Remote ONN File Manager
 
 Copy files and folders from a Windows PC to an onn (or other Google TV) streaming device over your
 home network, and browse or delete what is on it.
@@ -27,9 +27,23 @@ skip step 2 below.
 
 1. Settings > System > About, and click "Android TV OS build" seven times.
 2. Settings > System > Developer options, turn on USB debugging (or Network debugging).
-3. Settings > Network & Internet, and note the IP address.
+3. Find the IP address (see below).
 
 Menu names can differ a little between devices.
+
+## Finding the onn's IP address
+
+On the onn:
+
+1. From the home screen, open Settings (the gear icon).
+2. Open "Network & Internet".
+3. Select the network you are connected to (your Wi-Fi name, or Ethernet).
+4. Note the "IP address". It looks like 192.168.1.50. In the app, type it as 192.168.1.50:5555.
+
+Or look in your router's list of connected devices for the onn.
+
+The address can change after a restart. To keep it the same, reserve it for the onn in your router's
+settings (often called "DHCP reservation").
 
 ## First connection
 
@@ -53,8 +67,9 @@ Files go to the Movies folder on the onn itself. To use a USB drive instead, ope
 
 ## Browsing
 
-- Double-click a folder to open it. "Up" (or Backspace) goes back a level.
-- "Send folder" jumps to your destination folder, "Internal" to the onn's own storage.
+- Double-click a folder to open it. "Up folder" (or Backspace) goes back a level.
+- The top level lists "Internal storage" and any USB drive.
+- "USB drive" opens the drive plugged into the onn, "Internal" the onn's own storage.
 - Type a path in the box and press Enter to go there. F5 refreshes.
 - "Folder sizes" adds up the size of each folder shown.
 - "Send to this folder" makes the current folder the destination.

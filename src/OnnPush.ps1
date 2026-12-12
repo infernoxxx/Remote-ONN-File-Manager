@@ -239,6 +239,7 @@ function Set-Busy([bool]$on) {
 function Complete-Queue([string]$message) {
     Set-Busy $false
     $script:job = $null
+    $bar.Value = 0
     $status.Text = $message
     Write-Log $message
     if ($ExitWhenDone) { $form.Close() }

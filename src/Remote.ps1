@@ -53,3 +53,22 @@ function Remove-RemoteItem([string]$path) {
     $run = Invoke-Remote "rm -rf -- $q && test ! -e $q && echo REMOVED" 300
     ($run.Text -split "`r?`n") -contains 'REMOVED'
 }
+
+# Drives plugged into the onn: everything under /storage except the internal storage entries.
+# Returns @{ Ok; Drives }.
+function Get-UsbDrives {
+    $list = Get-RemoteList '/storage'
+    @{ Ok = $list.Ok; Drives = @($list.Items | Where-Object { $_.IsFolder -and $_.Name -ne 'emulated' -and $_.Name -ne 'self' }) }
+}
+
+# The top level shows friendly names in place of the raw /storage entries.
+function Get-TopLevel {
+    $usb = Get-UsbDrives
+    if (-not $usb.Ok) { return @{ Ok = $false; Items = @() } }
+    $places = @([pscustomobject]@{ Name = 'Internal storage'; Path = '/sdcard'; IsFolder = $true; IsLink = $false; Size = 0; Modified = $null })
+    foreach ($d in $usb.Drives) {
+        $name = if ($usb.Drives.Count -gt 1) { "USB drive ($($d.Name))" } else { 'USB drive' }
+        $places += [pscustomobject]@{ Name = $name; Path = $d.Path; IsFolder = $true; IsLink = $false; Size = 0; Modified = $null }
+    }
+    @{ Ok = $true; Items = $places }
+}
